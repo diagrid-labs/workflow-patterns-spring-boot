@@ -7,7 +7,8 @@ This repository includes a set of workflow patterns and examples that shows how 
 - Java 21 or newer. Check with `java -version`. The build stops with a clear message on an older JDK.
 - Maven (each project includes the Maven Wrapper, `./mvnw`)
 - Docker, because the app starts its Dapr sidecar, Kafka and the other infrastructure in containers
-- Dapr CLI 1.19.2, only needed for the Diagrid path. If you have an older Dapr, reinstall it:
+- The Dapr CLI is optional. The examples start their own Dapr sidecar (runtime 1.19.2) in a container, so they do not
+  need it. If you also use `dapr init` for other work on this machine, keep it on the same runtime version:
   ```
   dapr uninstall --all
   dapr init --runtime-version 1.19.2
@@ -52,16 +53,15 @@ docker ps
 Find the Zipkin container and check for the mapped port on localhost:
 
 ```
-CONTAINER ID  IMAGE                                  COMMAND               CREATED         STATUS                   PORTS                                                       NAMES
-fd9e08addd6f  docker.io/testcontainers/ryuk:0.11.0   /bin/ryuk             34 seconds ago  Up 35 seconds            0.0.0.0:41353->8080/tcp                                     testcontainers-ryuk-2bfe7007-c07b-4a37-bfc9-4f6fdec11e84
-490036349a1f  docker.io/confluentinc/cp-kafka:7.5.0  -c while [ ! -f /...  34 seconds ago  Up 35 seconds            0.0.0.0:34275->2181/tcp, 0.0.0.0:33459->9093/tcp, 9092/tcp  gifted_williamson
-711c83bfd445  docker.io/openzipkin/zipkin:3.5.1                           32 seconds ago  Up 32 seconds (healthy)  0.0.0.0:38517->9411/tcp, 9410/tcp                           reverent_brahmagupta
-85078f4b20db  docker.io/daprio/placement:1.15.4      ./placement -port...  30 seconds ago  Up 30 seconds            0.0.0.0:45027->50005/tcp                                    cranky_gould
-8cc6565f609d  docker.io/daprio/scheduler:1.15.4      ./scheduler --por...  30 seconds ago  Up 30 seconds            0.0.0.0:33689->51005/tcp                                    confident_margulis
-eb61eafd25e5  docker.io/testcontainers/sshd:1.2.0    echo ${USERNAME}:...  29 seconds ago  Up 30 seconds            0.0.0.0:33429->22/tcp                                       nifty_lederberg
-07e10c2ef589  docker.io/daprio/daprd:1.15.4          ./daprd --app-id ...  29 seconds ago  Up 29 seconds            0.0.0.0:36415->3500/tcp, 0.0.0.0:41827->50001/tcp           cool_diffie
-f24ccad95619  quay.io/microcks/microcks-uber:1.11.2                        28 seconds ago  Up 28 seconds            0.0.0.0:44195->8080/tcp, 0.0.0.0:41255->9090/tcp            modest_shaw
-
+CONTAINER ID  IMAGE                                   COMMAND               CREATED         STATUS                   PORTS                                                       NAMES
+fd9e08addd6f  docker.io/testcontainers/ryuk:0.14.0    /bin/ryuk             34 seconds ago  Up 35 seconds            0.0.0.0:41353->8080/tcp                                     testcontainers-ryuk-2bfe7007-c07b-4a37-bfc9-4f6fdec11e84
+490036349a1f  docker.io/confluentinc/cp-kafka:7.5.0   -c while [ ! -f /...  34 seconds ago  Up 35 seconds            0.0.0.0:34275->2181/tcp, 0.0.0.0:33459->9093/tcp, 9092/tcp  gifted_williamson
+711c83bfd445  docker.io/openzipkin/zipkin:3.5.1                             32 seconds ago  Up 32 seconds (healthy)  0.0.0.0:38517->9411/tcp, 9410/tcp                           reverent_brahmagupta
+85078f4b20db  docker.io/daprio/placement:1.19.2       ./placement -port...  30 seconds ago  Up 30 seconds            0.0.0.0:45027->50005/tcp                                    cranky_gould
+8cc6565f609d  docker.io/daprio/scheduler:1.19.2       ./scheduler --por...  30 seconds ago  Up 30 seconds            0.0.0.0:33689->51005/tcp                                    confident_margulis
+eb61eafd25e5  docker.io/testcontainers/sshd:1.3.0     echo ${USERNAME}:...  29 seconds ago  Up 30 seconds            0.0.0.0:33429->22/tcp                                       nifty_lederberg
+07e10c2ef589  docker.io/daprio/daprd:1.19.2           ./daprd --app-id ...  29 seconds ago  Up 29 seconds            0.0.0.0:36415->3500/tcp, 0.0.0.0:41827->50001/tcp           cool_diffie
+f24ccad95619  quay.io/microcks/microcks-uber:1.11.2                         28 seconds ago  Up 28 seconds            0.0.0.0:44195->8080/tcp, 0.0.0.0:41255->9090/tcp            modest_shaw
 ```
 
 For this example: `711c83bfd445  docker.io/openzipkin/zipkin:3.5.1 -> 0.0.0.0:38517->9411/tcp`, the `MAPPED_PORT` is `38517`
@@ -1058,6 +1058,8 @@ diagrid-dev-dashboard
 ```
 
 It opens your browser at `http://localhost:9090`. If another process already uses port 9090, start it on another port with `diagrid-dev-dashboard --port <port>`.
+
+The dashboard finds the app through its Dapr sidecar container (shown as a Testcontainers app), so you don't need to configure anything. The workflows you start with the commands above show up in the workflow list, with their history, inputs and outputs. This also works with the in-memory state store the sidecar uses here.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/diagridio/dev-dashboard/main/docs/images/workflow-overview-dark.png">

@@ -14,6 +14,9 @@ permissions:
 jobs:
   # Three independent Maven projects, no parent POM, so one job per project.
   # The tests start daprd, placement and scheduler on the same tag (DAPR_IMAGE_TAG, default 1.19.2).
+  # prepull-images can only list daprio images: the shared workflow appends dapr-image-tag to every name, so the
+  # other images the tests pull (quay.io/microcks/microcks-uber:1.11.2, confluentinc/cp-kafka:7.5.0,
+  # openzipkin/zipkin:3.5.1, apache/kafka-native:4.0.0, redis:7.4.2) cannot be pre-pulled from here.
   workflows:
     uses: diagrid-labs/.github/.github/workflows/java-build-test.yml@v1
     with:
