@@ -67,7 +67,7 @@ class ConsumerAppTests {
 
     given().contentType(ContentType.JSON)
             .when()
-            .get("/payloads")
+            .get("/events")
             .then()
             .statusCode(200);
 
