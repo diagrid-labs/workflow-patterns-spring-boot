@@ -16,6 +16,7 @@ package io.dapr.springboot.examples.producer;
 import com.redis.testcontainers.RedisContainer;
 import io.dapr.testcontainers.Component;
 import io.dapr.testcontainers.DaprContainer;
+import io.dapr.testcontainers.DaprContainerConstants;
 import io.dapr.testcontainers.DaprLogLevel;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -112,11 +113,11 @@ public class DaprTestContainersConfig {
     redisProperties.put("redisPassword", "");
     redisProperties.put("actorStateStore", "true");
     return new DaprContainer(DockerImageName.parse("daprio/daprd:" + DAPR_TAG)
-                    .asCompatibleSubstituteFor("daprio/daprd:1.19.1"))
+                    .asCompatibleSubstituteFor(DaprContainerConstants.DAPR_RUNTIME_IMAGE_TAG))
             .withPlacementImage(DockerImageName.parse("daprio/placement:" + DAPR_TAG)
-                    .asCompatibleSubstituteFor("daprio/placement:1.19.1"))
+                    .asCompatibleSubstituteFor(DaprContainerConstants.DAPR_PLACEMENT_IMAGE_TAG))
             .withSchedulerImage(DockerImageName.parse("daprio/scheduler:" + DAPR_TAG)
-                    .asCompatibleSubstituteFor("daprio/scheduler:1.19.1"))
+                    .asCompatibleSubstituteFor(DaprContainerConstants.DAPR_SCHEDULER_IMAGE_TAG))
             .withAppName("producer-app")
             .withNetwork(daprNetwork)
             .withComponent(new Component("kvstore", "state.redis", "v1",
