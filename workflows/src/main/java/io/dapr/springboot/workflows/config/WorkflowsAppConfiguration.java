@@ -16,12 +16,12 @@ package io.dapr.springboot.workflows.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.dapr.client.DaprClient;
-import io.dapr.spring.boot.autoconfigure.pubsub.DaprPubSubProperties;
+import io.dapr.spring.boot.properties.pubsub.DaprPubSubProperties;
 import io.dapr.spring.messaging.DaprMessagingTemplate;
 import io.dapr.springboot.workflows.model.PaymentRequest;
 
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestTemplate;
