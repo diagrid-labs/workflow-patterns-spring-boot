@@ -98,7 +98,11 @@ public class DaprTestContainersConfig {
 
   @Bean
   @ServiceConnection
-  public DaprContainer daprContainer(Network daprNetwork, RedisContainer redisContainer, Environment env) {
+  // The Kafka container is a parameter so it is created before the Dapr container. Created later, it picks up
+  // the host.testcontainers.internal entry, gets another reuse hash than the producer's Kafka container and the
+  // two apps stop sharing one broker when started with --reuse=true.
+  public DaprContainer daprContainer(Network daprNetwork, KafkaContainer kafkaContainer,
+                                     RedisContainer redisContainer, Environment env) {
     boolean reuse = env.getProperty("reuse", Boolean.class, false);
     System.out.println("REUSE DAPR CP: " + reuse);
     Map<String, String> redisProperties = new HashMap<>();
