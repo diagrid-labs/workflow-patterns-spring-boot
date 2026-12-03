@@ -15,8 +15,6 @@ package io.dapr.springboot.workflows;
 
 import io.dapr.testcontainers.*;
 import io.github.microcks.testcontainers.MicrocksContainersEnsemble;
-import org.junit.runner.Description;
-import org.junit.runners.model.Statement;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -26,7 +24,7 @@ import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
-import org.testcontainers.containers.KafkaContainer;
+import org.testcontainers.kafka.ConfluentKafkaContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import java.util.Collections;
@@ -34,10 +32,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static io.dapr.testcontainers.DaprContainerConstants.DAPR_VERSION;
-
 @TestConfiguration()
 public class DaprTestContainersConfig {
+
+  // Dapr runtime image tag. CI passes DAPR_IMAGE_TAG; the default is the version in the README.
+  private static final String DAPR_TAG = System.getenv().getOrDefault("DAPR_IMAGE_TAG", "1.19.2");
+
+  // Bumped by hand: Dependabot does not see image tags in Java code.
+  private static final String KAFKA_IMAGE = "confluentinc/cp-kafka:7.5.0";
+  private static final String ZIPKIN_IMAGE = "openzipkin/zipkin:3.5.1";
+  private static final String MICROCKS_IMAGE = "quay.io/microcks/microcks-uber:1.11.2";
 
   @Bean
   public Network getDaprNetwork(Environment env) {
@@ -52,11 +56,6 @@ public class DaprTestContainersConfig {
         @Override
         public void close() {
 
-        }
-
-        @Override
-        public Statement apply(Statement base, Description description) {
-          return null;
         }
       };
 
@@ -75,18 +74,18 @@ public class DaprTestContainersConfig {
 
   @Bean
   @ServiceConnection
-  KafkaContainer kafkaContainer(Network network) {
-    KafkaContainer kafkaContainer = new KafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.5.0"))
+  ConfluentKafkaContainer kafkaContainer(Network network) {
+    ConfluentKafkaContainer kafkaContainer = new ConfluentKafkaContainer(DockerImageName.parse(KAFKA_IMAGE))
             .withNetwork(network)
             .withNetworkAliases("kafka")
-            .withListener(() -> "kafka:19092");
+            .withListener("kafka:19092");
     return kafkaContainer;
   }
 
   @Bean
   @ConditionalOnProperty(prefix = "tests", name = "dapr.local", havingValue = "true")
   GenericContainer zipkinContainer(Network network) {
-    GenericContainer zipkinContainer = new GenericContainer(DockerImageName.parse("openzipkin/zipkin:latest"))
+    GenericContainer zipkinContainer = new GenericContainer(DockerImageName.parse(ZIPKIN_IMAGE))
             .withNetwork(network)
             .withExposedPorts(9411)
             .withNetworkAliases("zipkin");
@@ -98,7 +97,7 @@ public class DaprTestContainersConfig {
 
   @Bean
   MicrocksContainersEnsemble microcksEnsemble(Network network) {
-    DockerImageName myImage = DockerImageName.parse("quay.io/microcks/microcks-uber:1.11.2");
+    DockerImageName myImage = DockerImageName.parse(MICROCKS_IMAGE);
     MicrocksContainersEnsemble ensemble = new MicrocksContainersEnsemble(network, myImage)
             .withAccessToHost(true)   // We need this to access our webapp while it runs
             .withMainArtifacts("third-parties/remote-http-service.yaml");
@@ -118,7 +117,7 @@ public class DaprTestContainersConfig {
   @Bean
   @ServiceConnection
   @ConditionalOnProperty(prefix = "tests", name = "dapr.local", havingValue = "true")
-  public DaprContainer daprContainer(Network daprNetwork, KafkaContainer kafkaContainer,
+  public DaprContainer daprContainer(Network daprNetwork, ConfluentKafkaContainer kafkaContainer,
                                      GenericContainer zipkinContainer) {
 
     Map<String, String> kafkaProperties = new HashMap<>();
@@ -135,13 +134,15 @@ public class DaprTestContainersConfig {
 //            .asCompatibleSubstituteFor("daprio/scheduler:1.15.4");
 
 
-    DockerImageName myDaprImage = DockerImageName.parse("daprio/daprd:"+DAPR_VERSION);
+    DockerImageName myDaprImage = DockerImageName.parse("daprio/daprd:" + DAPR_TAG)
+            .asCompatibleSubstituteFor(DaprContainerConstants.DAPR_RUNTIME_IMAGE_TAG);
     return new DaprContainer(myDaprImage)
             .withAppName("workflows")
             .withNetwork(daprNetwork)
-// You need to set the Placement and Scheduler image if you want to use custom registries
-//            .withPlacementImage(myDaprPlacementImage)
-//            .withSchedulerImage(myDaprSchedulerImage)
+            .withPlacementImage(DockerImageName.parse("daprio/placement:" + DAPR_TAG)
+                    .asCompatibleSubstituteFor(DaprContainerConstants.DAPR_PLACEMENT_IMAGE_TAG))
+            .withSchedulerImage(DockerImageName.parse("daprio/scheduler:" + DAPR_TAG)
+                    .asCompatibleSubstituteFor(DaprContainerConstants.DAPR_SCHEDULER_IMAGE_TAG))
             .withComponent(new Component("kvstore", "state.in-memory", "v1",
                     Collections.singletonMap("actorStateStore", "true")))
             .withComponent(new Component("pubsub", "pubsub.kafka", "v1", kafkaProperties))

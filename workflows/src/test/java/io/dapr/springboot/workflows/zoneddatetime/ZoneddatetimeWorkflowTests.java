@@ -67,6 +67,7 @@ class ZoneddatetimeWorkflowTests {
     RestAssured.baseURI = "http://localhost:" + 8080;
     org.testcontainers.Testcontainers.exposeHostPorts(8080);
     paymentRequestsStore.getPaymentRequests().clear();
+    paymentRequestsStore.clearPaymentTimes();
   }
 
   @Test

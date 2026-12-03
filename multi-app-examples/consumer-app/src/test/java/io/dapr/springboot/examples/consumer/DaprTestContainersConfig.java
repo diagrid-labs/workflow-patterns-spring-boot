@@ -16,9 +16,8 @@ package io.dapr.springboot.examples.consumer;
 import com.redis.testcontainers.RedisContainer;
 import io.dapr.testcontainers.Component;
 import io.dapr.testcontainers.DaprContainer;
+import io.dapr.testcontainers.DaprContainerConstants;
 import io.dapr.testcontainers.DaprLogLevel;
-import org.junit.runner.Description;
-import org.junit.runners.model.Statement;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -32,10 +31,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static io.dapr.testcontainers.DaprContainerConstants.DAPR_RUNTIME_IMAGE_TAG;
-
 @TestConfiguration(proxyBeanMethods = false)
 public class DaprTestContainersConfig {
+
+  // Dapr runtime image tag. CI passes DAPR_IMAGE_TAG; the default is the version in the README.
+  private static final String DAPR_TAG = System.getenv().getOrDefault("DAPR_IMAGE_TAG", "1.19.2");
+
+  // Bumped by hand: Dependabot does not see image tags in Java code.
+  private static final String KAFKA_IMAGE = "apache/kafka-native:4.0.0";
+  private static final String REDIS_IMAGE = "redis:7.4.2";
 
   @Bean
   public Network getDaprNetwork(Environment env) {
@@ -51,11 +55,6 @@ public class DaprTestContainersConfig {
         @Override
         public void close() {
 
-        }
-
-        @Override
-        public Statement apply(Statement base, Description description) {
-          return null;
         }
       };
 
@@ -77,19 +76,20 @@ public class DaprTestContainersConfig {
   org.testcontainers.kafka.KafkaContainer kafkaContainer(Environment env, Network network) {
     boolean reuse = env.getProperty("reuse", Boolean.class, false);
     System.out.println("REUSE KAFKA: " + reuse);
-    return new KafkaContainer(DockerImageName.parse("apache/kafka-native"))
+    return new KafkaContainer(DockerImageName.parse(KAFKA_IMAGE))
             .withNetwork(network)
             .withNetworkAliases("kafka")
             .withReuse(reuse);
     //.withListener(() -> "kafka:19092");
   }
 
+  // No @ServiceConnection: Spring Boot 4 only offers Redis connection details when its Redis support is on the
+  // classpath. The app does not use Redis itself, the container is only the Dapr state store.
   @Bean
-  @ServiceConnection
   RedisContainer redisContainer(Environment env, Network network) {
     boolean reuse = env.getProperty("reuse", Boolean.class, false);
     System.out.println("REUSE REDIS: " + reuse);
-    RedisContainer redisContainer = new RedisContainer(DockerImageName.parse("redis:latest"))
+    RedisContainer redisContainer = new RedisContainer(DockerImageName.parse(REDIS_IMAGE))
             .withNetwork(network)
             .withExposedPorts(6379)
             .withNetworkAliases("redis")
@@ -99,7 +99,11 @@ public class DaprTestContainersConfig {
 
   @Bean
   @ServiceConnection
-  public DaprContainer daprContainer(Network daprNetwork, RedisContainer redisContainer, Environment env) {
+  // The Kafka container is a parameter so it is created before the Dapr container. Created later, it picks up
+  // the host.testcontainers.internal entry, gets another reuse hash than the producer's Kafka container and the
+  // two apps stop sharing one broker when started with --reuse=true.
+  public DaprContainer daprContainer(Network daprNetwork, KafkaContainer kafkaContainer,
+                                     RedisContainer redisContainer, Environment env) {
     boolean reuse = env.getProperty("reuse", Boolean.class, false);
     System.out.println("REUSE DAPR CP: " + reuse);
     Map<String, String> redisProperties = new HashMap<>();
@@ -107,7 +111,12 @@ public class DaprTestContainersConfig {
     redisProperties.put("redisPassword", "");
     redisProperties.put("actorStateStore", "true");
 
-    return new DaprContainer(DAPR_RUNTIME_IMAGE_TAG)
+    return new DaprContainer(DockerImageName.parse("daprio/daprd:" + DAPR_TAG)
+                    .asCompatibleSubstituteFor(DaprContainerConstants.DAPR_RUNTIME_IMAGE_TAG))
+            .withPlacementImage(DockerImageName.parse("daprio/placement:" + DAPR_TAG)
+                    .asCompatibleSubstituteFor(DaprContainerConstants.DAPR_PLACEMENT_IMAGE_TAG))
+            .withSchedulerImage(DockerImageName.parse("daprio/scheduler:" + DAPR_TAG)
+                    .asCompatibleSubstituteFor(DaprContainerConstants.DAPR_SCHEDULER_IMAGE_TAG))
         .withAppName("consumer-app")
         .withNetwork(daprNetwork)
             .withComponent(new Component("kvstore", "state.redis", "v1",
@@ -117,7 +126,7 @@ public class DaprTestContainersConfig {
         .withAppPort(8081)
             .withAppChannelAddress("host.testcontainers.internal")
         .withReusablePlacement(reuse)
-            .withReuseScheduler(reuse)
+            .withReusableScheduler(reuse)
         .withAppHealthCheckPath("/actuator/health")
             .dependsOn(redisContainer);
   }
