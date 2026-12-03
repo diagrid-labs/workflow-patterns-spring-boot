@@ -21,7 +21,6 @@ updates:
     # Keep the Dapr SDK in step with the daprd image the tests pin (DAPR_IMAGE_TAG, default 1.19.2).
     # Nothing else is held back on purpose. Rest Assured (io.rest-assured) is on 6.0.0 because
     # Spring Boot 4 no longer manages it; bump it by hand or let Dependabot open the PR.
-    ignore: []
 
   - package-ecosystem: github-actions
     directory: "/"
