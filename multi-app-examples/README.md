@@ -8,12 +8,14 @@ Application B consumes Kafka Messages produced by Application A and raise events
 
 ## Running the apps
 
+You need Java 21 or newer and Docker. Each app includes the Maven Wrapper (`./mvnw`).
+
 ```
 cd producer-app/
-../../mvnw -Dspring-boot.run.arguments="--reuse=true" spring-boot:test-run
+./mvnw -Dspring-boot.run.arguments="--reuse=true" spring-boot:test-run
 ```
 
 ```
 cd consumer-app/
-../../mvnw -Dspring-boot.run.arguments="--reuse=true" spring-boot:test-run
+./mvnw -Dspring-boot.run.arguments="--reuse=true" spring-boot:test-run
 ```

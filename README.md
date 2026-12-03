@@ -2,11 +2,25 @@
 
 This repository includes a set of workflow patterns and examples that shows how to use Dapr Workflow with Spring Boot applications. 
 
+## Prerequisites
+
+- Java 21 or newer. Check with `java -version`. The build stops with a clear message on an older JDK.
+- Maven (each project includes the Maven Wrapper, `./mvnw`)
+- Docker, because the app starts its Dapr sidecar, Kafka and the other infrastructure in containers
+- Dapr CLI 1.19.2, only needed for the Diagrid path. If you have an older Dapr, reinstall it:
+  ```
+  dapr uninstall --all
+  dapr init --runtime-version 1.19.2
+  dapr --version
+  ```
+
+## Run the workflows
+
 The `workflows` application can be started by running the following commands for local development: 
 
 ```
 cd workflows/
-mvn spring-boot:test-run
+./mvnw spring-boot:test-run
 ```
 
 **Note:** If you want to run these examples against Diagrid, you need to comment out the following line in the `application.properties` file located in `src/test/resources/`:
@@ -41,7 +55,7 @@ Find the Zipkin container and check for the mapped port on localhost:
 CONTAINER ID  IMAGE                                  COMMAND               CREATED         STATUS                   PORTS                                                       NAMES
 fd9e08addd6f  docker.io/testcontainers/ryuk:0.11.0   /bin/ryuk             34 seconds ago  Up 35 seconds            0.0.0.0:41353->8080/tcp                                     testcontainers-ryuk-2bfe7007-c07b-4a37-bfc9-4f6fdec11e84
 490036349a1f  docker.io/confluentinc/cp-kafka:7.5.0  -c while [ ! -f /...  34 seconds ago  Up 35 seconds            0.0.0.0:34275->2181/tcp, 0.0.0.0:33459->9093/tcp, 9092/tcp  gifted_williamson
-711c83bfd445  docker.io/openzipkin/zipkin:latest                           32 seconds ago  Up 32 seconds (healthy)  0.0.0.0:38517->9411/tcp, 9410/tcp                           reverent_brahmagupta
+711c83bfd445  docker.io/openzipkin/zipkin:3.5.1                           32 seconds ago  Up 32 seconds (healthy)  0.0.0.0:38517->9411/tcp, 9410/tcp                           reverent_brahmagupta
 85078f4b20db  docker.io/daprio/placement:1.15.4      ./placement -port...  30 seconds ago  Up 30 seconds            0.0.0.0:45027->50005/tcp                                    cranky_gould
 8cc6565f609d  docker.io/daprio/scheduler:1.15.4      ./scheduler --por...  30 seconds ago  Up 30 seconds            0.0.0.0:33689->51005/tcp                                    confident_margulis
 eb61eafd25e5  docker.io/testcontainers/sshd:1.2.0    echo ${USERNAME}:...  29 seconds ago  Up 30 seconds            0.0.0.0:33429->22/tcp                                       nifty_lederberg
@@ -50,7 +64,7 @@ f24ccad95619  quay.io/microcks/microcks-uber:1.11.2                        28 se
 
 ```
 
-For this example: `711c83bfd445  docker.io/openzipkin/zipkin:latest -> 0.0.0.0:38517->9411/tcp`, the `MAPPED_PORT` is `38517`
+For this example: `711c83bfd445  docker.io/openzipkin/zipkin:3.5.1 -> 0.0.0.0:38517->9411/tcp`, the `MAPPED_PORT` is `38517`
 
 Then to access the Zipkin instance, point your browser to http://localhost:`<MAPPED_PORT>`/
 
@@ -148,7 +162,7 @@ The workflow is complemented by a RestEndpoint that  is subscribed (with a Dapr 
 Once the application is running, you can invoke the endpoint using `cURL` or [`HTTPie`](https://httpie.io/).
 
 **Note**: to run this with Diagrid you need to:
-- Start the application with a dev tunnel `diagrid dev run --project <PROJECT_ID> --app-id <APP_ID> --app-port 8080 mvn spring-boot:test-run`
+- Start the application with a dev tunnel `diagrid dev run --project <PROJECT_ID> --app-id <APP_ID> --app-port 8080 ./mvnw spring-boot:test-run`
 - Create a Diagrid Subscription with the following details: 
   - Subscription Name: `pubsub-subscription`
   - PubSub Component: `pubsub`
@@ -1008,7 +1022,7 @@ It should look like this:
 Now, start the application again by running: 
 
 ```
-mvn spring-boot:test-run
+./mvnw spring-boot:test-run
 ```
 
 In the application output you should see that the instance of version 1 are being processed. You can now start new instances with V2 by calling the following endpoint. 
@@ -1020,3 +1034,37 @@ http :8080/versions/v2/start id="123" customer="salaboy" amount=10
 By following this approach, when changing workflows, you can ensure that inflight workflows using an old workflow definition version can be processed until completion even if new versions are available. 
 
 By the end of the execution, all V1 and V2 workflow instances should be completed correctly, even if the application was stopped and modified by adding V2.
+
+## Inspect the workflows with the Dapr Dev Dashboard
+
+The [Dapr Dev Dashboard](https://github.com/diagridio/dev-dashboard) is a local dev tool that shows the Dapr apps running on your machine. Look at the workflows you started, their activities and their inputs and outputs.
+
+Install it on macOS or Linux:
+
+```sh
+curl -sSL https://raw.githubusercontent.com/diagridio/dev-dashboard/main/scripts/install.sh | sh
+```
+
+Or on Windows (PowerShell):
+
+```powershell
+iwr -useb https://raw.githubusercontent.com/diagridio/dev-dashboard/main/scripts/install.ps1 | iex
+```
+
+Start it while the app is running:
+
+```sh
+diagrid-dev-dashboard
+```
+
+It opens your browser at `http://localhost:9090`. If another process already uses port 9090, start it on another port with `diagrid-dev-dashboard --port <port>`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/diagridio/dev-dashboard/main/docs/images/workflow-overview-dark.png">
+  <img alt="Dapr Dev Dashboard: workflow overview" src="https://raw.githubusercontent.com/diagridio/dev-dashboard/main/docs/images/workflow-overview-light.png">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/diagridio/dev-dashboard/main/docs/images/workflow-detail-dark.png">
+  <img alt="Dapr Dev Dashboard: workflow detail" src="https://raw.githubusercontent.com/diagridio/dev-dashboard/main/docs/images/workflow-detail-light.png">
+</picture>
