@@ -13,8 +13,6 @@ limitations under the License.
 
 package io.dapr.springboot.workflows.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import io.dapr.client.DaprClient;
 import io.dapr.spring.boot.properties.pubsub.DaprPubSubProperties;
 import io.dapr.spring.messaging.DaprMessagingTemplate;
@@ -29,13 +27,6 @@ import org.springframework.web.client.RestTemplate;
 @Configuration
 @EnableConfigurationProperties({DaprPubSubProperties.class})
 public class WorkflowsAppConfiguration {
-  @Bean
-  public ObjectMapper mapper() {
-    ObjectMapper mapper = new ObjectMapper();
-    mapper.configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-    return mapper;
-  }
-
   @Bean
   public RestTemplate restTemplate() {
     return new RestTemplateBuilder().build();
