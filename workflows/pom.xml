@@ -17,7 +17,7 @@
 
   <properties>
     <java.version>21</java.version>
-    <rest-assured.version>6.0.0</rest-assured.version>
+    <rest-assured.version>7.0.0</rest-assured.version>
     <dapr.version>1.19.1</dapr.version>
   </properties>
 
